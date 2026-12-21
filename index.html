@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VOIDDECK — Invasion pixel</title>
+<style>
+  :root{ --green:#22d67e; --green2:#4ade80; --cyan:#22d3ee; --red:#f87171; --bg:#050807; --panel:#0a0f0c; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:#d7f5e3;
+    font-family:"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+  #game{position:fixed;inset:0;width:100%;height:100%;display:block;image-rendering:pixelated;cursor:crosshair}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(ellipse at 50% 40%,rgba(34,214,126,.12),rgba(0,0,0,.88) 65%);z-index:20;text-align:center;padding:20px}
+  .hidden{display:none!important}
+  h1{font-size:clamp(38px,7vw,76px);letter-spacing:.12em;color:var(--green);text-shadow:0 0 18px rgba(34,214,126,.8),0 4px 0 #06331e}
+  .sub{letter-spacing:.35em;text-transform:uppercase;color:var(--cyan);margin:6px 0 18px;font-size:13px}
+  p.desc{max-width:640px;line-height:1.55;color:#a9cbb8;font-size:15px}
+  .btn{margin:8px;padding:12px 30px;background:transparent;border:2px solid var(--green);color:var(--green);
+    font-size:16px;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;transition:.15s}
+  .btn:hover{background:var(--green);color:#031007;box-shadow:0 0 22px rgba(34,214,126,.7)}
+  .btn.ghost{border-color:#3f6b53;color:#8fbfa6}
+  .controls{display:grid;grid-template-columns:1fr 1fr;gap:6px 28px;margin-top:22px;text-align:left;font-size:13px;color:#9dc4b0;max-width:640px}
+  .controls b{color:#eafff3;font-family:Consolas,monospace}
+  .credits{position:absolute;bottom:12px;font-size:11px;color:#5f8570}
+  /* HUD */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  #crosshair{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:22px;color:var(--green);
+    text-shadow:0 0 8px rgba(34,214,126,.9)}
+  #hitmarker{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(45deg);width:22px;height:22px;
+    border:2px solid var(--red);opacity:0}
+  .bars{position:absolute;left:22px;bottom:22px;width:280px}
+  .barRow{display:flex;align-items:center;gap:8px;margin-top:6px;font-size:12px;letter-spacing:.12em}
+  .bar{flex:1;height:14px;background:#111a14;border:1px solid #2c4a3a;overflow:hidden}
+  .bar>i{display:block;height:100%;transition:width .15s}
+  #hpFill{background:linear-gradient(90deg,#16a34a,#4ade80)}
+  #shFill{background:linear-gradient(90deg,#0891b2,#22d3ee)}
+  #ammoBox{position:absolute;right:22px;bottom:22px;text-align:right}
+  #ammoBig{font-size:44px;font-weight:700;color:#eafff3;text-shadow:0 0 12px rgba(34,214,126,.6);line-height:1}
+  #ammoBig small{font-size:18px;color:#8fbfa6}
+  #weaponName{letter-spacing:.2em;color:var(--cyan);font-size:13px;margin-top:4px}
+  #weaponSlots{display:flex;gap:6px;justify-content:flex-end;margin-top:8px}
+  .slot{border:1px solid #2c4a3a;padding:3px 8px;font-size:11px;color:#8fbfa6}
+  .slot.active{border-color:var(--green);color:#eafff3;background:rgba(34,214,126,.15)}
+  #topHud{position:absolute;top:16px;left:50%;transform:translateX(-50%);text-align:center}
+  #waveLabel{font-size:20px;letter-spacing:.25em;color:#eafff3}
+  #scoreLabel{font-size:13px;color:var(--green);letter-spacing:.15em}
+  #enemiesLeft{font-size:12px;color:#fbbf24;letter-spacing:.15em}
+  #dashBox{position:absolute;left:22px;bottom:96px;font-size:12px;letter-spacing:.12em;color:#8fbfa6}
+  #dashBar{width:120px;height:6px;background:#111a14;border:1px solid #2c4a3a;margin-top:4px}
+  #dashBar>i{display:block;height:100%;background:var(--green)}
+  #minimap{position:absolute;right:22px;top:16px;border:1px solid #2c4a3a;background:rgba(5,12,8,.85)}
+  #announce{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:34px;letter-spacing:.2em;
+    color:#eafff3;text-shadow:0 0 16px rgba(34,214,126,.8);opacity:0;transition:opacity .3s;text-align:center}
+  #subAnnounce{position:absolute;top:calc(22% + 46px);left:50%;transform:translateX(-50%);font-size:14px;letter-spacing:.2em;color:var(--cyan);opacity:0;transition:opacity .3s}
+  #prompt{position:absolute;bottom:34%;left:50%;transform:translateX(-50%);background:rgba(5,12,8,.9);
+    border:1px solid var(--green);padding:8px 16px;color:#eafff3;font-size:14px;opacity:0}
+  #padBadge{position:absolute;left:22px;top:16px;font-size:12px;letter-spacing:.12em;color:#fbbf24}
+  #dmgVignette{position:fixed;inset:0;pointer-events:none;z-index:11;opacity:0;
+    box-shadow:inset 0 0 120px 40px rgba(220,38,38,.55)}
+  .dmgNum{position:fixed;z-index:12;pointer-events:none;font-weight:700;color:#fff;text-shadow:0 0 6px #000;font-size:16px}
+  .statLine{margin:4px 0;color:#a9cbb8}
+  .statLine b{color:#eafff3}
+  .cards{display:flex;gap:14px;justify-content:center;margin:18px 0;flex-wrap:wrap}
+  .card{width:190px;padding:16px 12px;border:1px solid #22d67e;background:#0a1a12;color:#eafff3;cursor:pointer;text-align:left;font:inherit}
+  .card:hover{border-color:#fbbf24;box-shadow:0 0 16px rgba(34,214,126,.45)}
+  .card.selected{border:2px solid #fbbf24;box-shadow:0 0 20px rgba(251,191,36,.6);transform:scale(1.04)}
+  .card .key{color:#fbbf24;font-weight:700}
+  .card .name{font-weight:700;margin:6px 0}
+  .card .desc{color:#a9cbb8;font-size:13px}
+  .metaBox{margin:14px auto 4px;max-width:520px;border:1px solid #2c4a3a;padding:10px 14px;text-align:left}
+  .metaRow{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:6px 0}
+  .metaRow button{font:inherit;background:#123524;color:#eafff3;border:1px solid #22d67e;padding:4px 12px;cursor:pointer}
+  .metaRow button:disabled{opacity:.4;cursor:default}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="dmgVignette"></div>
+
+<div id="hud" class="hidden">
+  <div id="padBadge" class="hidden">🎮 MANETTE DÉTECTÉE</div>
+  <div id="minimapWrap"><canvas id="minimap" width="148" height="106"></canvas></div>
+  <div id="topHud">
+    <div id="waveLabel">VAGUE 1</div>
+    <div id="scoreLabel">SCORE 0</div>
+    <div id="enemiesLeft"></div>
+    <div id="missionLabel" style="color:#fbbf24;font-size:13px"></div>
+  </div>
+  <div id="announce"></div><div id="subAnnounce"></div>
+  <div id="prompt"></div>
+  <div id="crosshair">+</div><div id="hitmarker"></div>
+  <div id="dashBox">DASH <span id="dashState">[PRÊT]</span><div id="dashBar"><i id="dashFill" style="width:100%"></i></div></div>
+  <div class="bars">
+    <div class="barRow"><span style="width:52px">VIE</span><div class="bar"><i id="hpFill" style="width:100%"></i></div><span id="hpText">100</span></div>
+    <div class="barRow"><span style="width:52px">BOUCLIER</span><div class="bar"><i id="shFill" style="width:100%"></i></div><span id="shText">100</span></div>
+    <div class="barRow"><span style="width:52px">LAMPE</span><div class="bar"><i id="flashFill" style="width:100%;background:#fff2cc"></i></div><span id="flashText">🔦</span></div>
+    <div class="barRow"><span style="width:52px">RÉACTEUR</span><div class="bar"><i id="heatFill" style="width:0%;background:#f59e0b"></i></div><span id="heatText">🌡</span></div>
+  </div>
+  <div id="ammoBox">
+    <div id="ammoBig">30 <small>/ 200</small></div>
+    <div id="weaponName">FUSIL À PULSIONS</div>
+    <div id="weaponSlots"><span class="slot active" data-w="0">1 PULSION</span><span class="slot" data-w="1">2 ÉPARSEUR</span><span class="slot" data-w="2">3 PLASMA</span></div>
+  </div>
+</div>
+
+<div id="menu" class="overlay">
+  <h1>VOIDDECK</h1><div class="sub">Invasion pixel — le vaisseau est infesté</div>
+  <p class="desc">Les aliens ont pris le pont, les machines et le laboratoire. Purifie le vaisseau vague après vague,
+  récupère les cellules d'énergie, évite les barils explosifs et affronte la Reine à la vague 6. Bouclier qui se régénère,
+  dash invulnérable, terminaux de réparation et mode surcharge.</p>
+  <button class="btn" id="btnStart">▶ Entrer dans le vaisseau</button>
+  <button class="btn ghost" id="btnHelp">Contrôles</button>
+  <div id="codex"></div>
+  <div class="metaBox">
+    <div class="statLine">🧬 Biomasse méta : <b id="metaCredits">0</b> — survie = progression permanente</div>
+    <div class="metaRow"><span>💥 Dégâts permanents <b id="metaDmgLvl">niv. 0</b> (+10 %)</span><button id="buyDmg">Améliorer</button></div>
+    <div class="metaRow"><span>❤️ Vie permanente <b id="metaHpLvl">niv. 0</b> (+10 PV)</span><button id="buyHp">Améliorer</button></div>
+    <div class="metaRow"><span>⚡ Vitesse permanente <b id="metaSpeedLvl">niv. 0</b> (+8 %)</span><button id="buySpeed">Améliorer</button></div>
+  </div>
+  <div class="controls" id="helpPanel" class="hidden">
+    <span><b>W A S D</b> — se déplacer</span><span><b>Souris</b> — regarder</span>
+    <span><b>Clic gauche</b> — tirer</span><span><b>Clic droit</b> — visée</span>
+    <span><b>Espace</b> — sauter</span><span><b>Shift</b> — sprint</span>
+    <span><b>Shift gauche (clic)</b> — dash</span><span><b>R</b> — recharger</span>
+    <span><b>F / LB</b> — lampe torche</span><span><b>1 / 2 / 3</b> — armes</span><span><b>E</b> — terminal</span>
+    <span><b>P / Échap</b> — pause</span><span><b>M</b> — son</span>
+    <span><b>Manette Xbox</b> — sticks, RT tirer, RB dash, A saut, X recharger, Y arme, Menu pause</span>
+  </div>
+  <div class="credits">Three.js · décors procéduraux pixel + props open source CC0 (Kenney : Modular Space Kit & Blaster Kit) · meilleur score : <span id="bestScore">0</span></div>
+</div>
+
+<div id="pause" class="overlay hidden">
+  <h1 style="font-size:44px">PAUSE</h1>
+  <button class="btn" id="btnResume">Reprendre</button>
+  <button class="btn ghost" id="btnRestart1">Recommencer</button>
+  <button class="btn ghost" id="btnQuit">Retour au menu</button>
+</div>
+
+<div id="end" class="overlay hidden">
+  <h1 id="endTitle">VAISSEAU PERDU</h1>
+  <div class="sub" id="endSub"></div>
+  <div class="statLine">Score : <b id="endScore">0</b></div>
+  <div class="statLine">Vague atteinte : <b id="endWave">1</b></div>
+  <div class="statLine">Aliens abattus : <b id="endKills">0</b></div>
+  <div class="statLine">Meilleur score : <b id="endBest">0</b></div>
+  <button class="btn" id="btnRestart2">🔁 Rejouer</button>
+  <button class="btn ghost" id="btnQuit2">Menu</button>
+</div>
+
+<div id="draft" class="overlay hidden">
+  <h1 style="font-size:36px">VAGUE PURIFIÉE</h1>
+  <div class="sub">Choisis une amélioration (1 / 2 / 3, clic, ou stick + A manette) — elle reste pour tout le run</div>
+  <div class="cards" id="draftCards"></div>
+  <button id="rerollBtn">↻ REROLL (R / Y) — 1 restant</button>
+</div>
+
+<script>
+window.__errs = [];
+window.addEventListener('error', function(e){ window.__errs.push(String(e.message||e.error||'erreur')); });
+</script>
+<script src="js/three-bundle.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
