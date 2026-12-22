@@ -45,4 +45,4 @@ Source : Kenney Space Kit (https://kenney.nl/assets/space-kit), CC0.
 
 ## Audio
 
-Sons Kenney CC0 (Sci-Fi Sounds, Digital Audio, Interface Sounds) via miroir GitHub zuujis-cc0 : lasers, impacts, explosions, pickups, clics, dash — `assets/audio/` (800 Ko). Chargés en HTTP local ; repli sur la synthèse WebAudio en `file://`. Ambiance procédurale : drone de fond + ventilation filtrée + grognements distants aléatoires.
+Sons Kenney CC0 (Sci-Fi Sounds, Impact Sounds, Interface Sounds) téléchargés depuis kenney.nl : lasers, impacts, explosions, pickups, clics, dash, **pas en béton, portes, moteur spatial en boucle, bruits de machine, champ de force, verre, confirmation/erreur** — `assets/audio/` (97 fichiers OGG, ~3,6 Mo). Chargés en HTTP local ; repli sur la synthèse WebAudio en `file://`. Ambiance procédurale : drone de fond + ventilation filtrée + grognements distants aléatoires.

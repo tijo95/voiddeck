@@ -438,18 +438,32 @@ function noiseBurst(dur,vol){
   const g=AC.createGain(); g.gain.value=vol; src.connect(g); g.connect(master); src.start();
 }
 const SAMPLES={
-  laserRetro:['laserRetro_000.ogg','laserRetro_001.ogg','laserRetro_002.ogg'],
-  laserLarge:['laserLarge_000.ogg','laserLarge_001.ogg','laserLarge_002.ogg'],
-  laserSmall:['laserSmall_000.ogg','laserSmall_001.ogg','laserSmall_002.ogg'],
-  impactMetal:['impactMetal_000.ogg','impactMetal_001.ogg','impactMetal_002.ogg'],
-  explosionCrunch:['explosionCrunch_000.ogg','explosionCrunch_001.ogg','explosionCrunch_002.ogg'],
-  lowExplosion:['lowFrequency_explosion_000.ogg'],
+  laserRetro:['laserRetro_000.ogg','laserRetro_001.ogg','laserRetro_002.ogg','laserRetro_003.ogg','laserRetro_004.ogg'],
+  laserLarge:['laserLarge_000.ogg','laserLarge_001.ogg','laserLarge_002.ogg','laserLarge_003.ogg','laserLarge_004.ogg'],
+  laserSmall:['laserSmall_000.ogg','laserSmall_001.ogg','laserSmall_002.ogg','laserSmall_003.ogg','laserSmall_004.ogg'],
+  impactMetal:['impactMetal_000.ogg','impactMetal_001.ogg','impactMetal_002.ogg','impactMetal_003.ogg','impactMetal_004.ogg'],
+  explosionCrunch:['explosionCrunch_000.ogg','explosionCrunch_001.ogg','explosionCrunch_002.ogg','explosionCrunch_003.ogg','explosionCrunch_004.ogg'],
+  lowExplosion:['lowFrequency_explosion_000.ogg','lowFrequency_explosion_001.ogg'],
   pep:['pepSound1.mp3','pepSound2.mp3','pepSound3.mp3'],
   click:['click_001.ogg','click_002.ogg','click_003.ogg'],
-  thruster:['thrusterFire_000.ogg'],
+  thruster:['thrusterFire_000.ogg','thrusterFire_001.ogg','thrusterFire_002.ogg','thrusterFire_003.ogg','thrusterFire_004.ogg'],
   slime:['slime_000.ogg','slime_001.ogg'],
+  footstep:['footstep_concrete_000.ogg','footstep_concrete_001.ogg','footstep_concrete_002.ogg','footstep_concrete_003.ogg','footstep_concrete_004.ogg'],
+  metalHeavy:['impactMetal_heavy_000.ogg','impactMetal_heavy_001.ogg','impactMetal_heavy_002.ogg','impactMetal_heavy_003.ogg','impactMetal_heavy_004.ogg'],
+  glass:['impactGlass_light_000.ogg','impactGlass_light_001.ogg','impactGlass_light_002.ogg','impactGlass_light_003.ogg','impactGlass_light_004.ogg'],
+  soft:['impactSoft_medium_000.ogg','impactSoft_medium_001.ogg','impactSoft_medium_002.ogg','impactSoft_medium_003.ogg','impactSoft_medium_004.ogg'],
+  doorOpen:['doorOpen_000.ogg','doorOpen_001.ogg','doorOpen_002.ogg'],
+  doorClose:['doorClose_000.ogg','doorClose_001.ogg','doorClose_002.ogg'],
+  engine:['spaceEngineSmall_000.ogg','spaceEngineSmall_001.ogg','spaceEngineSmall_002.ogg','spaceEngineSmall_003.ogg','spaceEngineSmall_004.ogg'],
+  computer:['computerNoise_000.ogg','computerNoise_001.ogg','computerNoise_002.ogg','computerNoise_003.ogg'],
+  forceField:['forceField_000.ogg','forceField_001.ogg','forceField_002.ogg','forceField_003.ogg','forceField_004.ogg'],
+  open:['open_001.ogg','open_002.ogg','open_003.ogg','open_004.ogg'],
+  confirmation:['confirmation_001.ogg','confirmation_002.ogg','confirmation_003.ogg','confirmation_004.ogg'],
+  error:['error_001.ogg','error_002.ogg','error_003.ogg','error_004.ogg'],
+  glitch:['glitch_001.ogg','glitch_002.ogg','glitch_003.ogg','glitch_004.ogg'],
+  switch:['switch_001.ogg','switch_002.ogg','switch_003.ogg','switch_004.ogg'],
 };
-const sampleBuffers={}; let samplesLoaded=false, samplesLoading=false;
+const sampleBuffers={}; let samplesLoaded=false, samplesLoading=false, engineLoopStarted=false;
 function loadSamples(){
   if(samplesLoaded||samplesLoading||!AC) return; samplesLoading=true;
   let pending=0;
@@ -457,7 +471,11 @@ function loadSamples(){
     pending++;
     fetch('assets/audio/'+f).then(r=>{ if(!r.ok) throw new Error('http '+r.status); return r.arrayBuffer(); })
       .then(buf=>AC.decodeAudioData(buf)).then(dec=>{ (sampleBuffers[name]=sampleBuffers[name]||[]).push(dec); })
-      .catch(()=>{}).finally(()=>{ if(--pending===0){ samplesLoaded=true; G.samplesLoaded=true; console.info('[audio] échantillons Kenney CC0 chargés'); } });
+      .catch(()=>{}).finally(()=>{ if(--pending===0){ samplesLoaded=true; G.samplesLoaded=true; console.info('[audio] échantillons Kenney CC0 chargés');
+        if(!engineLoopStarted&&sampleBuffers.engine&&sampleBuffers.engine.length){ engineLoopStarted=true;
+          const src=AC.createBufferSource(); src.buffer=sampleBuffers.engine[0]; src.loop=true;
+          const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=400;
+          const g=AC.createGain(); g.gain.value=.05; src.connect(f); f.connect(g); g.connect(master); src.start(); } } });
   }
 }
 function playSample(name,vol,worldPos){
@@ -495,6 +513,13 @@ const SFX={
   pickup(){ if(!playSample('pep',.35)) { tone(520,880,.12,'sine',.16); tone(880,1320,.1,'sine',.12,.07); } },
   reload(){ if(!playSample('click',.3)) { tone(300,200,.06,'square',.1); tone(500,700,.06,'square',.1,.12); } },
   dash(){ if(!playSample('thruster',.3)) { noiseBurst(.12,.12); tone(300,700,.12,'sine',.1); } },
+  door(){ playSample('doorOpen',.4); },
+  confirm(){ if(!playSample('confirmation',.35)) tone(660,990,.1,'sine',.15); },
+  deny(){ if(!playSample('error',.35)) tone(220,110,.15,'square',.15); },
+  computer(){ playSample('computer',.35); },
+  shield(){ if(!playSample('forceField',.3)) tone(440,880,.12,'sine',.12); },
+  glitch(){ playSample('glitch',.3); },
+  heavy(){ playSample('metalHeavy',.4); },
   click(){ playSample('click',.25); },
   wave(){ tone(196,196,.25,'sawtooth',.18); tone(294,294,.3,'sawtooth',.18,.2); },
   boss(){ tone(65,40,.9,'sawtooth',.3); },
@@ -503,7 +528,13 @@ const SFX={
 function footstep(sprint){
   alertEnemies(sprint?11:4); // les pas alertent aussi
   if(!AC||muted) return;
-  if(sampleBuffers.click&&sampleBuffers.click.length){
+  if(sampleBuffers.footstep&&sampleBuffers.footstep.length){
+    const src=AC.createBufferSource(); src.buffer=sampleBuffers.footstep[randi(0,sampleBuffers.footstep.length-1)];
+    src.playbackRate.value=rand(.9,1.1);
+    const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=600;
+    const g=AC.createGain(); g.gain.value=sprint?.3:.22;
+    src.connect(f); f.connect(g); g.connect(master); src.start();
+  } else if(sampleBuffers.click&&sampleBuffers.click.length){
     const src=AC.createBufferSource(); src.buffer=sampleBuffers.click[randi(0,sampleBuffers.click.length-1)];
     src.playbackRate.value=rand(.5,.65);
     const f=AC.createBiquadFilter(); f.type='lowpass'; f.frequency.value=300;
@@ -1163,7 +1194,7 @@ function explodeBarrel(b){
   // barils dans worldRoot : retirer via leur parent, pas via scene
   if(b.mesh.parent) b.mesh.parent.remove(b.mesh);
   if(b.band.parent) b.band.parent.remove(b.band);
-  SFX.explosion();
+  SFX.explosion(); SFX.heavy();
   burst(b.pos.clone().add(new THREE.Vector3(0,.7,0)),0xf59e0b,26,5);
   burst(b.pos.clone().add(new THREE.Vector3(0,.7,0)),0xf87171,18,4);
   const blast=new THREE.PointLight(0xffaa33,80,12,2); blast.position.copy(b.pos).add(new THREE.Vector3(0,1,0));
@@ -1175,7 +1206,7 @@ function damagePlayer(dmg,fromPos){
   if(player.iframes>0||G.state!=='playing') return;
   player.lastHurt=G.time; SFX.hurt();
   let rest=dmg;
-  if(player.shield>0){ const absorbed=Math.min(player.shield,rest); player.shield-=absorbed; rest-=absorbed; }
+  if(player.shield>0){ const absorbed=Math.min(player.shield,rest); player.shield-=absorbed; rest-=absorbed; SFX.shield(); }
   if(rest>0) player.hp-=rest;
   document.getElementById('dmgVignette').style.opacity=.9;
   if(fromPos){ const a=Math.atan2(player.pos.x-fromPos.x,player.pos.z-fromPos.z); player.hurtFrom=a; }
@@ -1299,7 +1330,7 @@ function openDraft(){
 }
 function pickDraft(i){
   if(G.state!=='draft'||!draftChoices[i]) return;
-  draftChoices[i].apply(); SFX.pickup();
+  draftChoices[i].apply(); SFX.confirm();
   document.getElementById('draft').classList.add('hidden');
   G.state='playing'; startWave(G.wave+1);
 }
@@ -1314,7 +1345,7 @@ function useTerminal(t){
   if(t.cd>0) return;
   t.cd=20; player.weapons.forEach(w=>w.reserve+=Math.round(w.reserve*.5)+20);
   player.shield=Math.min(player.maxShield,player.shield+50);
-  SFX.pickup(); announce('TERMINAL','Munitions + bouclier restaurés');
+  announce('TERMINAL','Munitions + bouclier restaurés'); SFX.computer(); SFX.confirm();
 }
 
 /* ============================== INPUT ============================== */
@@ -1532,14 +1563,14 @@ function failMission(reason){
   const m=G.mission; if(!m||m.done) return; m.done=true; m.failed=true;
   if(G.missionMarker){ G.missionMarker.parent.remove(G.missionMarker); G.missionMarker=null; }
   if(G.missionDrone){ G.missionDrone.parent.remove(G.missionDrone); G.missionDrone=null; }
-  announce('MISSION ÉCHOUÉE',reason); SFX.explosion();
+  announce('MISSION ÉCHOUÉE',reason); SFX.explosion(); SFX.deny();
 }
 function completeMission(){
   const m=G.mission; if(!m||m.done) return; m.done=true; m.carrying=false;
   META.credits+=10; saveMeta(); updateMetaUI();
   if(G.missionMarker){ G.missionMarker.parent.remove(G.missionMarker); G.missionMarker=null; }
   if(G.missionDrone){ G.missionDrone.parent.remove(G.missionDrone); G.missionDrone=null; }
-  announce('MISSION ACCOMPLIE','+10 🧬 biomasse méta'); SFX.pickup();
+  announce('MISSION ACCOMPLIE','+10 🧬 biomasse méta'); SFX.confirm();
 }
 function updateMission(dt){
   const m=G.mission; if(!m) return;
