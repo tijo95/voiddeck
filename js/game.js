@@ -255,6 +255,45 @@ function placeBiomeDecor(biome){
     }
   }
 }
+let gates=[];
+function buildGates(){
+  gates=[];
+  const postMat=new THREE.MeshStandardMaterial({color:0x3a4552,metalness:.7,roughness:.4});
+  for(const d of MAP.doors){
+    const v=d.axis==='v';
+    const ox=v?0:2.6, oz=v?2.6:0;
+    addBox(d.x-ox,d.z-oz,.5,.5,2.8,postMat,1.4);
+    addBox(d.x+ox,d.z+oz,.5,.5,2.8,postMat,1.4);
+    if(v) addBox(d.x,d.z,.5,5.6,.3,postMat,2.85); else addBox(d.x,d.z,5.6,.5,.3,postMat,2.85);
+    const stripMat=new THREE.MeshBasicMaterial({color:0x22d98a});
+    if(v) addBox(d.x,d.z,.18,4.4,.08,stripMat,2.78); else addBox(d.x,d.z,4.4,.18,.08,stripMat,2.78);
+    const beam=new THREE.Mesh(new THREE.PlaneGeometry(4.4,2.6),new THREE.MeshBasicMaterial({color:0x22d98a,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));
+    beam.position.set(d.x,1.3,d.z); if(v) beam.rotation.y=Math.PI/2;
+    worldRoot.add(beam);
+    gates.push({x:d.x,z:d.z,axis:d.axis,side:0,cool:0,flash:0,stripMat,beam});
+  }
+  G.gates=gates;
+}
+const _cGreen=new THREE.Color(0x22d98a), _cAmber=new THREE.Color(0xffe14d);
+function updateGates(dt){
+  if(!gates.length||G.state!=='playing') return;
+  for(const g of gates){
+    g.cool=Math.max(0,g.cool-dt);
+    const s=g.axis==='v'?player.pos.x-g.x:player.pos.z-g.z;
+    if(Math.abs(s)<1.2){
+      const sg=Math.sign(s);
+      if(g.side===0) g.side=sg;
+      else if(sg!==g.side&&g.cool<=0){ g.flash=1; g.cool=1.2; g.side=sg; SFX.gate(); }
+    } else if(Math.abs(s)>1.6) g.side=Math.sign(s);
+    if(g.flash>0){
+      g.flash=Math.max(0,g.flash-dt*2.2);
+      g.stripMat.color.lerpColors(_cAmber,_cGreen,g.flash);
+      g.beam.visible=true; g.beam.material.opacity=g.flash*.45;
+      const off=(1-g.flash)*4.4-2.2;
+      if(g.axis==='v') g.beam.position.z=g.z+off; else g.beam.position.x=g.x+off;
+    } else { g.stripMat.color.copy(_cGreen); g.beam.visible=false; }
+  }
+}
 function buildWorld(){
   if(worldRoot) scene.remove(worldRoot);
   worldRoot=new THREE.Group(); scene.add(worldRoot);
@@ -381,6 +420,7 @@ function buildWorld(){
   G.doors=doors;
   SPAWN_POINTS=cells.filter(c=>c!==spawnCell).map(c=>[c.x,c.z]);
   placeBiomeDecor(biome);
+  buildGates();
 }
 
 /* ============================== AUDIO (synthèse) ============================== */
@@ -483,6 +523,7 @@ const SFX={
   wave(){ tone(196,196,.25,'sawtooth',.18); tone(294,294,.3,'sawtooth',.18,.2); },
   boss(){ tone(65,40,.9,'sawtooth',.3); },
   explosion(){ playSample('explosionCrunch',.5); playSample('lowExplosion',.5); noiseBurst(.5,.3); tone(120,30,.5,'sawtooth',.25); },
+  gate(){ tone(1320,990,.1,'sine',.15); tone(880,1320,.1,'sine',.13,.07); },
 };
 function footstep(sprint){
   alertEnemies(sprint?11:4); // les pas alertent aussi
@@ -1766,6 +1807,7 @@ function loop(){
     gunGroup.rotation.x=(player.recoil||0)*.16+reloadRot+Math.sin(G.time*1.6+.4)*.008*idle;
     gunGroup.rotation.z=Math.sin(G.time*1.1)*.012*idle;
     updateEnemies(dt);
+    updateGates(dt);
     updateWaves(dt);
     // Projectiles ennemis
     for(let i=G.projectiles.length-1;i>=0;i--){
