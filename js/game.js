@@ -1130,6 +1130,7 @@ initDmgNums();
 
 /* ============================== TIR ============================== */
 function currentWeapon(){ return player.weapons[player.weaponIdx]; }
+function capRes(w){ w.reserve=Math.min(500,w.reserve); }
 function startReload(){
   const w=currentWeapon();
   if(player.reloadTimer>0||w.mag>=w.magMax||w.reserve<=0) return;
@@ -1286,7 +1287,7 @@ function waveComposition(n){
 }
 function startEvent(){
   const ev=randi(0,4);
-  if(ev===0){ player.weapons.forEach(w=>w.reserve=Math.round(w.reserve*1.3)+10); announce('ÉVÉNEMENT','DÉPÔT DE MUNITIONS : +30 % de réserve'); }
+  if(ev===0){ player.weapons.forEach(w=>{ w.reserve=Math.round(w.reserve*1.3)+10; capRes(w); }); announce('ÉVÉNEMENT','DÉPÔT DE MUNITIONS : +30 % de réserve (max 500)'); }
   else if(ev===1){ player.hp=Math.min(player.maxHp,player.hp+40); player.shield=Math.min(player.maxShield,player.shield+40); announce('ÉVÉNEMENT','RÉPARATION D\'URGENCE : +40 PV / bouclier'); }
   else if(ev===2){ player.overdrive=8; announce('ÉVÉNEMENT','SURCHARGE : cadence doublée 8 s'); }
   else if(ev===3){ player.flashBattery=100; announce('ÉVÉNEMENT','BATTERIE DE LAMPE REMISE À NEUF'); }
@@ -1344,10 +1345,10 @@ const DRAFT_POOL=[
   {name:'NANITES',desc:'Régénération de bouclier et de vie',apply:()=>player.mods.regen+=6},
   {name:'POINT FAILLE',desc:'+12 % de chances de critique ×2',apply:()=>player.mods.crit=Math.min(.7,player.mods.crit+.12)},
   {name:'PROPULSEURS',desc:'Dash 30 % plus rapide à recharger',apply:()=>player.mods.dashMul*=.7},
-  {name:'CHARGEUR EXTENDU',desc:'+30 % de capacité des chargeurs',apply:()=>{ for(const w of player.weapons){ w.magMax=Math.round(w.magMax*1.3); w.mag=w.magMax; w.reserve=Math.round(w.reserve*1.3); } }},
+  {name:'CHARGEUR EXTENDU',desc:'+30 % de capacité des chargeurs',apply:()=>{ for(const w of player.weapons){ w.magMax=Math.round(w.magMax*1.3); w.mag=w.magMax; w.reserve=Math.round(w.reserve*1.3); capRes(w); } }},
   {name:'PERCEUR',desc:'Les tirs traversent +1 ennemi',apply:()=>player.mods.pierceBonus++},
   {name:'CHARGE ÉPARSEUSE',desc:'Éparseur : +2 boulets par tir',apply:()=>player.mods.pelletBonus+=2},
-  {name:'APPROVISIONNEMENT',desc:'+40 % de munitions de réserve',apply:()=>player.weapons.forEach(w=>w.reserve=Math.round(w.reserve*1.4))},
+  {name:'APPROVISIONNEMENT',desc:'+40 % de munitions de réserve (max 500)',apply:()=>player.weapons.forEach(w=>{ w.reserve=Math.round(w.reserve*1.4); capRes(w); })},
 ];
 let draftChoices=[], draftSel=0, draftNavCd=0;
 function buildDraftCards(){
@@ -1394,7 +1395,7 @@ function nearestTerminal(){
 }
 function useTerminal(t){
   if(t.cd>0) return;
-  t.cd=20; player.weapons.forEach(w=>w.reserve+=Math.round(w.reserve*.5)+20);
+  t.cd=20; player.weapons.forEach(w=>{ w.reserve+=Math.round(w.reserve*.5)+20; capRes(w); });
   player.shield=Math.min(player.maxShield,player.shield+50);
   announce('TERMINAL','Munitions + bouclier restaurés'); SFX.computer(); SFX.confirm();
 }
@@ -1919,7 +1920,7 @@ function loop(){
       if(p.group.position.distanceTo(player.pos.clone().add(new THREE.Vector3(0,.8,0)))<1.25){
         if(p.kind==='health') player.hp=Math.min(player.maxHp,player.hp+35);
         else if(p.kind==='shield') player.shield=Math.min(player.maxShield,player.shield+45);
-        else if(p.kind==='ammo') player.weapons.forEach(w=>w.reserve+=30);
+        else if(p.kind==='ammo') player.weapons.forEach(w=>{ w.reserve+=30; capRes(w); });
         else if(p.kind==='overdrive') player.overdrive=6;
         SFX.pickup(); burst(p.group.position,p.color,10,2); scene.remove(p.group); G.pickups.splice(i,1);
       }
@@ -1954,7 +1955,7 @@ loop();
 /* ============================== API DEBUG / QC ============================== */
 G.player=player; G.rayWallT=rayWallT; G.fireWeapon=fireWeapon; G.damageAll=damageAllForTest; G.gunLoaded=gunLoaded; G.gunHolders=gunHolders;
 G.startGame=startGame; G.startWave=startWave; G.spawnEnemy=makeEnemy; G.damageEnemy=damageEnemy; G.updateGun=updateGun;
-G.setPlayerPos=(x,z)=>{ player.pos.set(x,0,z); };
+G.setPlayerPos=(x,z)=>{ player.pos.set(x,0,z); }; G.capRes=capRes; G.useTerminal=useTerminal;
 G.assignMission=assignMission; G.tryMissionInteract=tryMissionInteract;
 G.version='voiddeck-1.0';
 window.G=G;
