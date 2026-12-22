@@ -184,9 +184,75 @@ function applyBiome(biome,record){
 function rotateBiomeAndMission(){
   const cur=BIOMES.find(b=>b.key===MAP.biome);
   const others=BIOMES.filter(b=>b!==cur);
-  applyBiome(others[randi(0,others.length-1)],true);
+  const next=others[randi(0,others.length-1)];
+  applyBiome(next,true);
+  placeBiomeDecor(next);
   announce('BIOME','NOUVEAU SECTEUR — '+MAP.biome.toUpperCase());
   assignMission(); // nouvelle mission pour le nouveau secteur (l'annonce de la mission prend le relais)
+}
+let decorGroup=null;
+function placeBiomeDecor(biome){
+  if(decorGroup&&decorGroup.parent) decorGroup.parent.remove(decorGroup);
+  decorGroup=new THREE.Group(); worldRoot.add(decorGroup); G.decorGroup=decorGroup;
+  const spots=[];
+  const used=[];
+  for(let tries=0;tries<200&&spots.length<14;tries++){
+    const c=MAP.cells[randi(0,MAP.cells.length-1)];
+    const x=c.x+rand(-3,3), z=c.z+rand(-3,3);
+    if(MAP.doors.some(d=>Math.hypot(d.x-x,d.z-z)<3.6)) continue;
+    if(used.some(p=>Math.hypot(p[0]-x,p[1]-z)<3)) continue;
+    used.push([x,z]); spots.push({x,z});
+  }
+  const M=(color,opts)=>new THREE.MeshStandardMaterial(Object.assign({color,roughness:.85},opts||{}));
+  const B=(m,sx,sy,sz,x,y,z,rx,ry,rz)=>{ const o=new THREE.Mesh(GEO.box,m); o.scale.set(sx,sy,sz); o.position.set(x,y,z); if(rx)o.rotation.x=rx; if(ry)o.rotation.y=ry; if(rz)o.rotation.z=rz; decorGroup.add(o); return o; };
+  const C=(m,sx,sy,sz,x,y,z,rx,ry,rz)=>{ const o=new THREE.Mesh(GEO.cyl,m); o.scale.set(sx,sy,sz); o.position.set(x,y,z); if(rx)o.rotation.x=rx; if(ry)o.rotation.y=ry; if(rz)o.rotation.z=rz; decorGroup.add(o); return o; };
+  const S=(m,sx,sy,sz,x,y,z)=>{ const o=new THREE.Mesh(GEO.sphere,m); o.scale.set(sx,sy,sz); o.position.set(x,y,z); decorGroup.add(o); return o; };
+  const K=(m,sx,sy,sz,x,y,z,rx)=>{ const o=new THREE.Mesh(GEO.cone,m); o.scale.set(sx,sy,sz); o.position.set(x,y,z); if(rx)o.rotation.x=rx; decorGroup.add(o); return o; };
+  const leaf=M(0x2e8b3a,{emissive:0x22d98a,emissiveIntensity:.15}), leaf2=M(0x4ade80,{emissive:0x22d98a,emissiveIntensity:.3});
+  const stem=M(0x3b2f1d), ice=M(0x9fd8f0,{emissive:0x67e8f9,emissiveIntensity:.35,transparent:true,opacity:.85});
+  const shroom=M(0x7c3aed,{emissive:0xe879f9,emissiveIntensity:.5}), shroomStem=M(0xd8b4fe);
+  const metalD=M(0x55606e,{metalness:.6,roughness:.5}), glowC=M(0x22d3ee,{emissive:0x22d3ee,emissiveIntensity:.8});
+  const glowO=M(0xff8c42,{emissive:0xff8c42,emissiveIntensity:.9}), white=M(0xd8dee6), red=M(0xe8452c);
+  const k=biome.key;
+  for(const s of spots){
+    if(k==='serre'){ // plantes : tige + feuillage + fleur lumineuse
+      C(stem,.08,rand(.5,1.1),.08,s.x,.45,s.z); S(leaf,rand(.4,.7),rand(.4,.6),rand(.4,.7),s.x,rand(1,1.4),s.z);
+      if(Math.random()<.6) S(leaf2,.12,.12,.12,s.x+rand(-.3,.3),rand(1.3,1.7),s.z+rand(-.3,.3));
+      C(stem,.06,.5,.06,s.x+.5,.25,s.z+.3); K(leaf2,.25,.5,.25,s.x+.5,.7,s.z+.3);
+    } else if(k==='cryo'){ // cristaux de glace + tas de neige
+      K(ice,.16,rand(.7,1.4),.16,s.x,.5,s.z,rand(-.15,.15)); K(ice,.1,.6,.1,s.x+.4,.3,s.z+.2,rand(-.2,.2));
+      S(white,rand(.5,.8),.18,rand(.5,.8),s.x-.5,.1,s.z+.4);
+    } else if(k==='quarantine'){ // champignons toxiques + biomasse
+      C(shroomStem,.1,rand(.3,.6),.1,s.x,.25,s.z); S(shroom,rand(.35,.55),.25,rand(.35,.55),s.x,rand(.55,.85),s.z);
+      S(M(0x4a1d6b,{emissive:0x9b5de5,emissiveIntensity:.4}),rand(.3,.5),rand(.2,.35),rand(.3,.5),s.x+.6,.2,s.z-.3);
+    } else if(k==='observatoire'){ // télescope + antenne
+      C(metalD,.1,1.1,.1,s.x,.55,s.z); C(metalD,.12,.5,.12,s.x,.5,s.z,1.1,0,0);
+      S(glowC,.16,.16,.16,s.x,.95,s.z); C(metalD,.06,.4,.06,s.x+.7,.2,s.z+.3,1.2,0,0);
+    } else if(k==='bridge'){ // consoles + pilier de données
+      B(metalD,1.4,1.0,.6,s.x,.5,s.z,0,rand(0,3),0); B(glowC,1.1,.5,.05,s.x,.95,s.z+.31);
+      C(glowC,.08,2.2,.08,s.x+.9,1.1,s.z-.4);
+    } else if(k==='atelier'){ // établi + étincelle
+      B(metalD,1.6,.8,.8,s.x,.4,s.z,0,rand(0,3),0); B(M(0x8a5a2a),1.4,.1,.6,s.x,.85,s.z);
+      S(glowO,.1,.1,.1,s.x+rand(-.5,.5),1.0,s.z+rand(-.2,.2));
+    } else if(k==='stockage'){ // palettes empilées
+      B(M(0x8a6a3a),1.4,.15,1.2,s.x,.08,s.z,0,rand(0,3),0); B(M(0x9a7a4a),1.3,.9,1.1,s.x,.6,s.z,0,rand(0,3),0);
+      B(M(0x8a6a3a),1.2,.9,1.0,s.x+.1,1.55,s.z+.1,0,rand(0,3),0);
+    } else if(k==='cargo'){ // conteneurs
+      B(M([0xb45309,0x2e6b8a,0x4a7a3a][randi(0,2)]),2.6,1.1,1.3,s.x,.55,s.z,0,Math.random()<.5?0:Math.PI/2,0);
+    } else if(k==='reactor'){ // cuve + noyau lumineux
+      C(metalD,.8,1.8,.8,s.x,.9,s.z); S(glowO,.35,.5,.35,s.x,.9,s.z);
+      C(glowO,.12,1.2,.12,s.x+.9,.6,s.z+.3,1.4,0,0);
+    } else if(k==='lab'){ // cuve d'échantillon + microscope
+      C(M(0xbfe8f2,{transparent:true,opacity:.45,roughness:.2}),.45,1.2,.45,s.x,.6,s.z);
+      S(glowC,.3,.3,.3,s.x,.5,s.z); B(metalD,.5,.4,.5,s.x+.7,.2,s.z+.3,0,rand(0,3),0);
+    } else if(k==='medical'){ // armoire + croix lumineuse
+      B(white,1.0,1.4,.5,s.x,.7,s.z,0,rand(0,3),0);
+      B(M(0x22d98a,{emissive:0x22d98a,emissiveIntensity:.8}),.3,.3,.08,s.x,.95,s.z+.28); B(M(0x22d98a,{emissive:0x22d98a,emissiveIntensity:.8}),.1,.6,.08,s.x,.95,s.z+.28);
+      C(white,.05,1.6,.05,s.x+.6,.8,s.z-.3); S(red,.12,.12,.12,s.x+.6,1.65,s.z-.3);
+    } else { // medical fallback / serre fallback
+      C(stem,.08,.7,.08,s.x,.35,s.z); S(leaf,.4,.35,.4,s.x,.9,s.z);
+    }
+  }
 }
 function buildWorld(){
   if(worldRoot) scene.remove(worldRoot);
@@ -313,6 +379,7 @@ function buildWorld(){
   G.map={seed,biome:biome.key,doorCount:doors.length,cellCount:cells.length,spawn:{x:spawnCell.x,z:spawnCell.z}};
   G.doors=doors;
   SPAWN_POINTS=cells.filter(c=>c!==spawnCell).map(c=>[c.x,c.z]);
+  placeBiomeDecor(biome);
 }
 
 /* ============================== AUDIO (synthèse) ============================== */
