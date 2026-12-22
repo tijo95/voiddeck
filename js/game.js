@@ -317,7 +317,7 @@ function buildWorld(){
     else addBox(w.fixed+inw*(-0.06),off,0.3,6.6,2.5,MAT.dark,2.7);
     put(TEX.skyStars,0.03,6,2);          // fond : champ d'etoiles
     put(w.feat,0.09,6,2,1);                // milieu : soleil / Terre / nebuleuse / planete
-    put(TEX.glass,0.15,5.7,1.9);         // premier plan : reflet du verre
+    put(TEX.glass,0.15,5.7,1.9,1);         // premier plan : reflet du verre
   }
   // Murs entre salles, avec porte (interstice de 6 m) ou non
   const edges=[];
