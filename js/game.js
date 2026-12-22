@@ -595,6 +595,7 @@ const WEAPON_DEFS=[
   {name:'PLASMA',dmg:70,rof:.9,mag:8,reserve:24,reload:2.2,spread:.004,range:80,color:0x22d3ee,pellets:1,pierce:5,gunLen:1.25,model:'blaster-f',modelLen:1.31,targetLen:1.12,kick:1.1},
   {name:'LANCE-FLAMMES',dmg:6,rof:.12,mag:60,reserve:240,reload:1.6,spread:.14,range:12,color:0xff6a00,pellets:10,pierce:0,gunLen:.8,model:'blaster-g',modelLen:1.0,targetLen:.85,kick:.3,kind:'flame'},
   {name:'RAILGUN',dmg:160,rof:3.0,mag:1,reserve:12,reload:3.2,spread:0,range:120,color:0xf0f9ff,pellets:1,pierce:99,gunLen:1.3,model:'blaster-k',modelLen:1.15,targetLen:1.1,kick:2.0,kind:'rail'},
+  {name:'LANCE-MISSILES',dmg:45,rof:1.2,mag:4,reserve:16,reload:2.5,spread:0,range:45,color:0xff8c42,pellets:1,pierce:0,gunLen:1.15,model:'blaster-h',modelLen:1.05,targetLen:1.0,kick:1.4,kind:'missile'},
 ];
 const ENEMY_DEFS={
   scuttler:{hp:35,speed:3.7,radius:.45,height:.95,dmg:8,range:1.35,score:100,color:0x7ed957,dark:0x2e6b34,glow:0xd4ff4f,tex:null},
@@ -973,6 +974,10 @@ function updateEnemies(dt){
     if(!e.alive) continue;
     if(e.burnT>0){ e.burnT-=dt; e.burnTick=(e.burnTick||0)-dt;
       if(e.burnTick<=0){ e.burnTick=.5; damageEnemy(e,2,e.pos); } }
+    if(e.pull){ e.pull.t-=dt;
+      const dx=e.pull.x-e.pos.x, dz=e.pull.z-e.pos.z, dd=Math.hypot(dx,dz);
+      if(dd>.3){ e.pos.x+=dx/dd*Math.min(dd,7*dt); e.pos.z+=dz/dd*Math.min(dd,7*dt); }
+      if(e.pull.t<=0){ if(!e.pull.hit){ e.pull.hit=true; damageEnemy(e,30,e.pos); } e.pull=null; } }
     e.flash=Math.max(0,e.flash-dt); e.attackCd-=dt; e.shootCd-=dt; e.alertT=Math.max(0,e.alertT-dt);
     e.walkPhase+=dt*(e.type==='scuttler'?11:e.type==='drone'?7:5);
     e.bodyMat.emissiveIntensity=e.flash>0?1.1:.12;
@@ -1150,6 +1155,9 @@ function fireWeapon(){
   const origin=camera.getWorldPosition(new THREE.Vector3());
   const baseDir=camera.getWorldDirection(new THREE.Vector3());
   const gunWorld=gunTip.clone().applyMatrix4(gunGroup.matrixWorld);
+  if(w.kind==='missile'){ fireMissile(w,origin,baseDir,gunWorld);
+    w.mag--; player.recoil=Math.max(player.recoil||0,w.kick||.6); player.flashTimer=.06;
+    if(w.mag===0) startReload(); SFX.dash(); return; }
   let hitAny=false;
   for(let p=0;p<pellets;p++){
     const dir=baseDir.clone();
@@ -1192,6 +1200,42 @@ function fireWeapon(){
   if(w.kind==='flame'){ noiseBurst(.1,.2); tone(180,60,.1,'sawtooth',.12); }
   else if(w.kind==='rail'){ tone(1400,120,.3,'sawtooth',.25); SFX.heavy(); }
   else if(w===player.weapons[0]) SFX.shoot(); else if(w===player.weapons[1]) SFX.scatter(); else SFX.plasma();
+}
+function fireMissile(w,origin,dir,gunWorld){
+  let target=null,best=Infinity;
+  for(const e of G.enemies) if(e.alive){
+    const d=e.pos.clone().add(new THREE.Vector3(0,e.def.height*.5,0)).sub(origin);
+    const dist=d.length(); if(dist<w.range&&dir.dot(d.clone().normalize())>.5&&dist<best){ best=dist; target=e; }
+  }
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),new THREE.MeshBasicMaterial({color:w.color}));
+  mesh.position.copy(gunWorld); scene.add(mesh);
+  (G.playerShots=G.playerShots||[]).push({mesh,vel:dir.clone().multiplyScalar(14),target,life:3.5,dmg:w.dmg});
+  G.lastMissileTarget=target?target.type+'@'+target.pos.x.toFixed(0)+','+target.pos.z.toFixed(0):'aucune';
+}
+function explodeMissile(p){
+  if(p.mesh.parent) p.mesh.parent.remove(p.mesh);
+  burst(p.mesh.position,0xff8c42,24,5); SFX.explosion();
+  for(const e of [...G.enemies]) if(e.alive){
+    const d=Math.hypot(e.pos.x-p.mesh.position.x,e.pos.z-p.mesh.position.z);
+    if(d<3.5) e.pull={x:p.mesh.position.x,z:p.mesh.position.z,t:.35,hit:false};
+  }
+  for(const b of barrels) if(b.alive&&Math.hypot(b.pos.x-p.mesh.position.x,b.pos.z-p.mesh.position.z)<3.5) explodeBarrel(b);
+  if(p.target&&p.target.alive) damageEnemy(p.target,p.dmg,p.mesh.position);
+}
+function updatePlayerShots(dt){
+  for(let i=(G.playerShots||[]).length-1;i>=0;i--){
+    const p=G.playerShots[i]; p.life-=dt;
+    if(p.target&&p.target.alive){
+      const want=p.target.pos.clone().add(new THREE.Vector3(0,p.target.def.height*.5,0)).sub(p.mesh.position).normalize().multiplyScalar(16);
+      p.vel.lerp(want,Math.min(1,dt*4));
+    }
+    const step=p.vel.clone().multiplyScalar(dt);
+    p.mesh.position.add(step);
+    const hitWall=rayWallT(p.mesh.position.clone().sub(step),p.vel.clone().normalize())<step.length()+.1;
+    if(p.life<=0||hitWall||(p.target&&p.target.alive&&p.mesh.position.distanceTo(p.target.pos.clone().add(new THREE.Vector3(0,p.target.def.height*.5,0)))<1.2)){
+      explodeMissile(p); G.playerShots.splice(i,1);
+    }
+  }
 }
 function damageBarrel(b){
   if(!b.alive) return; b.hp-=999; explodeBarrel(b);
@@ -1368,6 +1412,7 @@ window.addEventListener('keydown',e=>{
     if(e.code==='Digit3') switchWeapon(2);
     if(e.code==='Digit4') switchWeapon(3);
     if(e.code==='Digit5') switchWeapon(4);
+    if(e.code==='Digit6') switchWeapon(5);
     if(e.code==='KeyQ') switchWeapon((player.weaponIdx+1)%player.weapons.length);
     if(e.code==='KeyR') startReload();
     if(e.code==='KeyE'){ if(!tryMissionInteract()){ const t=nearestTerminal(); if(t) useTerminal(t); } }
@@ -1855,6 +1900,7 @@ function loop(){
     gunGroup.rotation.z=Math.sin(G.time*1.1)*.012*idle;
     updateEnemies(dt);
     updateHazard(dt);
+    updatePlayerShots(dt);
     updateWaves(dt);
     // Projectiles ennemis
     for(let i=G.projectiles.length-1;i>=0;i--){
