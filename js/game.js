@@ -149,7 +149,7 @@ function wallV(z1,z2,x,mat){ addWall(x,(z1+z2)/2,1.2,Math.abs(z2-z1),5,mat); }
    Connectivité GARANTIE : un arbre couvrant (Kruskal) ouvre au moins une porte
    entre chaque paire de salles adjacentes, puis des portes de boucle en bonus.
    Aucune salle fermée n'est possible par construction. */
-const MAP_HALF=40, CELL=10, GRID=8;
+let MAP_HALF=40, CELL=10, GRID=8;
 const BIOMES=[
   {key:'cargo',name:'CARGO',tintMetal:0xd8c9a8,tintFloor:0xcbbfa5,fog:0x0d0906,crateProb:.85,kenney:6,barrels:8,terminals:2,zoneCols:[0xf59e0b,0xfbbf24,0xfb923c,0xe0b020,0xf59e0b,0xfbbf24],life:{color:0xcbbfa5,size:.06,opacity:.45,mode:'drift',speed:.1},sound:{freq:55,wave:'sawtooth',filter:180,vol:.05,lfo:.3,depth:60}},
   {key:'reactor',name:'RÉACTEUR',tintMetal:0xffb27a,tintFloor:0xe8a35c,fog:0x120604,crateProb:.5,kenney:2,barrels:13,terminals:3,zoneCols:[0xff6b35,0xf87171,0xf59e0b,0xff8c42,0xef4444,0xfbbf24],life:{color:0xff8c42,size:.09,opacity:.7,mode:'rise',speed:.55},sound:{freq:82.4,wave:'sawtooth',filter:320,vol:.06,lfo:.8,depth:120}},
@@ -262,6 +262,8 @@ function buildWorld(){
   // Ambiance du biome : teintes des matériaux, brouillard, lumières de zone
   applyBiome(biome,false);
   const shuffle=a=>{ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  GRID=6+Math.floor(rng()*5); MAP_HALF=GRID*CELL/2; // grille 6x6 a 10x10 : jamais la meme taille
+  const loopP=.25+rng()*.25; // densite des portes de boucle
   const cells=[]; for(let j=0;j<GRID;j++) for(let i=0;i<GRID;i++) cells.push({i,j,x:-MAP_HALF+CELL*i+CELL/2,z:-MAP_HALF+CELL*j+CELL/2});
   const idx=(i,j)=>j*GRID+i;
   const floor=new THREE.Mesh(new THREE.PlaneGeometry(MAP_HALF*2,MAP_HALF*2),MAT.floor);
@@ -271,6 +273,16 @@ function buildWorld(){
   wallH(-MAP_HALF,MAP_HALF,-MAP_HALF); wallH(-MAP_HALF,MAP_HALF,MAP_HALF);
   wallV(-MAP_HALF,MAP_HALF,-MAP_HALF); wallV(-MAP_HALF,MAP_HALF,MAP_HALF);
   // Murs entre salles, avec porte (interstice de 6 m) ou non
+  // Grandes salles : blocs 2x2 sans murs internes (1 a 3 par carte)
+  const halls=[], hallTaken=new Set();
+  const nhall=1+Math.floor(rng()*3);
+  for(let t=0;t<nhall*6&&halls.length<nhall;t++){
+    const hi=Math.floor(rng()*(GRID-1)), hj=Math.floor(rng()*(GRID-1));
+    const ids=[idx(hi,hj),idx(hi+1,hj),idx(hi,hj+1),idx(hi+1,hj+1)];
+    if(ids.some(id=>hallTaken.has(id))) continue;
+    ids.forEach(id=>hallTaken.add(id)); halls.push(new Set(ids));
+  }
+  const sameHall=(a,b)=>halls.some(h=>h.has(a)&&h.has(b));
   const edges=[];
   for(let j=0;j<GRID;j++) for(let i=0;i<GRID-1;i++) edges.push({a:idx(i,j),b:idx(i+1,j),axis:'v',x:-MAP_HALF+CELL*(i+1),z:-MAP_HALF+CELL*j+CELL/2});
   for(let j=0;j<GRID-1;j++) for(let i=0;i<GRID;i++) edges.push({a:idx(i,j),b:idx(i,j+1),axis:'h',x:-MAP_HALF+CELL*i+CELL/2,z:-MAP_HALF+CELL*(j+1)});
@@ -278,9 +290,10 @@ function buildWorld(){
   const find=k=>{ while(parent[k]!==k){ parent[k]=parent[parent[k]]; k=parent[k]; } return k; };
   const doorEdges=new Set();
   for(const e of shuffle(edges.slice())){ const ra=find(e.a), rb=find(e.b); if(ra!==rb){ parent[ra]=rb; doorEdges.add(e); } }
-  for(const e of edges) if(!doorEdges.has(e)&&rng()<0.35) doorEdges.add(e); // boucles
+  for(const e of edges) if(!doorEdges.has(e)&&!sameHall(e.a,e.b)&&rng()<loopP) doorEdges.add(e); // boucles
   const doors=[];
   for(const e of edges){
+    if(sameHall(e.a,e.b)) continue; // grande salle : mur interne absent
     const isDoor=doorEdges.has(e);
     if(e.axis==='v'){ const z0=e.z-CELL/2, z1=e.z+CELL/2;
       if(isDoor){ wallV(z0,e.z-3,e.x); wallV(e.z+3,z1,e.x); }
@@ -292,7 +305,8 @@ function buildWorld(){
     if(isDoor) doors.push({x:e.x,z:e.z,axis:e.axis,a:e.a,b:e.b});
   }
   for(const d of doors) addBox(d.x,d.z,4.4,1.6,0.06,MAT.hazard,0.03);
-  const spawnCell=cells[idx(4,GRID-1)]; // sud-centre, spawn joueur
+  const perim=cells.filter(c=>c.i===0||c.j===0||c.i===GRID-1||c.j===GRID-1);
+  const spawnCell=perim[Math.floor(rng()*perim.length)]; // spawn aleatoire sur le perimetre
   // Placement des props : jamais sur une porte, jamais sur une autre prop
   const placed=[];
   const tryPlace=(cell,size)=>{
@@ -336,7 +350,7 @@ function buildWorld(){
     addCollider(s.x,s.z,1,1,1.1); barrelCount++;
   }
   const zoneCols=biome.zoneCols;
-  [[0,0],[3,0],[7,0],[4,7],[0,7],[7,7]].forEach(([i,j],k)=>{
+  [[0,0],[GRID-1,0],[GRID-1,GRID-1],[0,GRID-1],[Math.floor(GRID/2),0],[Math.floor(GRID/2),GRID-1]].forEach(([i,j],k)=>{
     const cell=cells[idx(i,j)];
     const l=new THREE.PointLight(zoneCols[k],11,13,2.2); l.position.set(cell.x,4.2,cell.z); worldRoot.add(l);
     zoneLights.push({light:l,base:11,phase:rand(0,6.28),speed:rand(.6,1.4),flicker:0});
@@ -366,8 +380,8 @@ function buildWorld(){
     const h=new THREE.Mesh(new THREE.OctahedronGeometry(.28),mat); h.position.set(s.x,1.9,s.z); worldRoot.add(h);
     holograms.push({mesh:h,phase:rand(0,6.28)});
   }
-  MAP={seed,biome:biome.key,cells,doors,spawn:spawnCell,terminalSpots,kenneyCrates};
-  G.map={seed,biome:biome.key,doorCount:doors.length,cellCount:cells.length,spawn:{x:spawnCell.x,z:spawnCell.z}};
+  MAP={seed,biome:biome.key,grid:GRID,half:MAP_HALF,cells,doors,spawn:spawnCell,terminalSpots,kenneyCrates};
+  G.map={seed,biome:biome.key,grid:GRID,half:MAP_HALF,doorCount:doors.length,cellCount:cells.length,spawn:{x:spawnCell.x,z:spawnCell.z}};
   G.doors=doors;
   SPAWN_POINTS=cells.filter(c=>c!==spawnCell).map(c=>[c.x,c.z]);
   placeBiomeDecor(biome);
