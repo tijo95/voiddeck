@@ -1753,8 +1753,14 @@ function loop(){
     if(flashMesh) flashMesh.visible=player.flashTimer>0;
     let reloadDip=0, reloadRot=0;
     if(player.reloadTimer>0){ const prog=1-player.reloadTimer/currentWeapon().reload; reloadDip=Math.sin(prog*Math.PI)*.09; reloadRot=-Math.sin(prog*Math.PI)*.55; }
-    gunGroup.position.set(player.aiming?.12:.28,player.aiming?-.16:-.26+bob*.4-reloadDip,-.55+(player.dashTime>0?-.08:0)+(player.recoil||0)*.07);
-    gunGroup.rotation.x=(player.recoil||0)*.16+reloadRot;
+    // Idle breathing : léger mouvement quand immobile (blend doux)
+    G.player=player; G.gunGroup=gunGroup;
+    player.idleAmt=Math.max(0,Math.min(1,(player.idleAmt||0)+(((mv.lengthSq()<=.01&&player.grounded)?dt*3:-dt*5))));
+    const idle=player.idleAmt;
+    const idleY=Math.sin(G.time*1.6)*.009*idle, idleX=Math.sin(G.time*.9+1.3)*.007*idle;
+    gunGroup.position.set(player.aiming?.12:.28+idleX,player.aiming?-.16:-.26+bob*.4-reloadDip+idleY,-.55+(player.dashTime>0?-.08:0)+(player.recoil||0)*.07);
+    gunGroup.rotation.x=(player.recoil||0)*.16+reloadRot+Math.sin(G.time*1.6+.4)*.008*idle;
+    gunGroup.rotation.z=Math.sin(G.time*1.1)*.012*idle;
     updateEnemies(dt);
     updateWaves(dt);
     // Projectiles ennemis
