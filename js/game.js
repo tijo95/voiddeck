@@ -87,11 +87,19 @@ TEX.screen=pixTex(32,(g,s)=>{
   for(let y=0;y<8;y++) for(let x=0;x<8;x++) if(Math.random()<0.55) px(g,x*4+1,y*4+1,3,3,['#22d67e','#22d3ee','#4ade80'][randi(0,2)]);
   px(g,0,0,s,2,'#22d3ee'); px(g,0,s-2,s,2,'#22d67e');
 },1,1);
-TEX.stars=pixTex(32,(g,s)=>{
-  px(g,0,0,s,s,'#0b1030'); // fond plat : pas de dégradé lisse
-  for(let i=0;i<26;i++) px(g,randi(0,30),randi(0,30),randi(1,2),1,Math.random()<0.3?'#2ee6d6':'#eafff3');
-  px(g,22,20,6,5,'#e0b020'); px(g,22,20,2,2,'#fff');
-},2,1);
+function skyTex(feature){
+  const c=document.createElement('canvas'); c.width=256; c.height=128; const g=c.getContext('2d');
+  const grad=g.createLinearGradient(0,0,0,128); grad.addColorStop(0,'#02030f'); grad.addColorStop(.6,'#0b1030'); grad.addColorStop(1,'#1a0f35');
+  g.fillStyle=grad; g.fillRect(0,0,256,128);
+  for(let i=0;i<160;i++){ const x=Math.random()*256, y=Math.random()*128; g.fillStyle=Math.random()<.85?'#eafff3':'#2ee6d6'; g.globalAlpha=.4+Math.random()*.6; g.fillRect(x,y,Math.random()<.15?2:1,1); }
+  g.globalAlpha=1;
+  if(feature==='nebula'){ for(const [x,y,r,col] of [[70,50,55,'#7c3aed'],[180,40,45,'#22d3ee'],[130,80,50,'#e879f9']]){ const rg=g.createRadialGradient(x,y,2,x,y,r); rg.addColorStop(0,col); rg.addColorStop(1,'transparent'); g.globalAlpha=.45; g.fillStyle=rg; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); } g.globalAlpha=1; }
+  if(feature==='sun'){ const rg=g.createRadialGradient(190,45,4,190,45,55); rg.addColorStop(0,'#fff7c0'); rg.addColorStop(.35,'#ffd23e'); rg.addColorStop(1,'transparent'); g.fillStyle=rg; g.beginPath(); g.arc(190,45,55,0,7); g.fill(); }
+  if(feature==='earth'){ g.beginPath(); g.arc(70,85,34,0,7); g.fillStyle='#1e6fd9'; g.fill(); g.beginPath(); g.arc(60,75,30,0,7); g.fillStyle='#2ea44f'; g.fill(); g.beginPath(); g.arc(78,92,18,0,7); g.fillStyle='#2ea44f'; g.fill(); g.fillStyle='rgba(255,255,255,.85)'; for(let i=0;i<7;i++) g.fillRect(45+Math.random()*45,65+Math.random()*35,12,3); g.strokeStyle='#9fd8f2'; g.lineWidth=3; g.beginPath(); g.arc(70,85,36,0,7); g.stroke(); }
+  if(feature==='planet'){ g.beginPath(); g.arc(185,60,26,0,7); g.fillStyle='#c98a2b'; g.fill(); g.fillStyle='#8a5a1d'; g.beginPath(); g.arc(178,52,16,0,7); g.fill(); g.strokeStyle='#e8c47a'; g.lineWidth=4; g.beginPath(); g.ellipse(185,60,48,10,-.3,0,7); g.stroke(); }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+TEX.skySun=skyTex('sun'); TEX.skyEarth=skyTex('earth'); TEX.skyNebula=skyTex('nebula'); TEX.skyPlanet=skyTex('planet');
 TEX.crate=pixTex(32,(g,s)=>{
   px(g,0,0,s,s,'#6b5527'); px(g,0,0,s,3,'#8a7139'); px(g,0,s-3,s,3,'#453711');
   px(g,0,0,3,s,'#8a7139'); px(g,s-3,0,3,s,'#453711');
@@ -275,10 +283,19 @@ function buildWorld(){
   ceil.rotation.x=Math.PI/2; ceil.position.y=5; worldRoot.add(ceil);
   wallH(-MAP_HALF,MAP_HALF,-MAP_HALF); wallH(-MAP_HALF,MAP_HALF,MAP_HALF);
   wallV(-MAP_HALF,MAP_HALF,-MAP_HALF); wallV(-MAP_HALF,MAP_HALF,MAP_HALF);
-  for(const wx of [-20,0,20]){
-    const win=new THREE.Mesh(new THREE.PlaneGeometry(6,2),new THREE.MeshBasicMaterial({map:TEX.stars}));
-    win.position.set(wx,2.7,-MAP_HALF+0.62); worldRoot.add(win);
-    addBox(wx,-MAP_HALF+0.5,6.4,0.2,2.4,MAT.dark,2.7); win.renderOrder=2;
+  // Hublots sur les 4 murs : soleil, Terre, nébuleuse, planète annelée
+  const walls=[
+    {tex:TEX.skySun,    fixed:-MAP_HALF+0.62, ry:0,          horiz:true},
+    {tex:TEX.skyEarth,  fixed:MAP_HALF-0.62,  ry:Math.PI,    horiz:true},
+    {tex:TEX.skyNebula, fixed:-MAP_HALF+0.62, ry:Math.PI/2,  horiz:false},
+    {tex:TEX.skyPlanet, fixed:MAP_HALF-0.62,  ry:-Math.PI/2, horiz:false},
+  ];
+  for(const w of walls) for(const off of [-20,0,20]){
+    const win=new THREE.Mesh(new THREE.PlaneGeometry(6,2),new THREE.MeshBasicMaterial({map:w.tex}));
+    if(w.horiz){ win.position.set(off,2.7,w.fixed); } else { win.position.set(w.fixed,2.7,off); }
+    win.rotation.y=w.ry; worldRoot.add(win); win.renderOrder=2;
+    if(w.horiz) addBox(off,w.fixed<0?-MAP_HALF+0.5:MAP_HALF-0.5,6.4,0.2,2.4,MAT.dark,2.7);
+    else addBox(w.fixed<0?-MAP_HALF+0.5:MAP_HALF-0.5,off,0.2,6.4,2.4,MAT.dark,2.7);
   }
   // Murs entre salles, avec porte (interstice de 6 m) ou non
   const edges=[];
