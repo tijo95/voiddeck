@@ -151,28 +151,39 @@ function wallV(z1,z2,x,mat){ addWall(x,(z1+z2)/2,1.2,Math.abs(z2-z1),5,mat); }
    Aucune salle fermée n'est possible par construction. */
 let MAP_HALF=40, CELL=10, GRID=8;
 const BIOMES=[
-  {key:'cargo',name:'CARGO',tintMetal:0xd8c9a8,tintFloor:0xcbbfa5,fog:0x0d0906,crateProb:.85,kenney:6,barrels:8,terminals:2,zoneCols:[0xf59e0b,0xfbbf24,0xfb923c,0xe0b020,0xf59e0b,0xfbbf24],life:{color:0xcbbfa5,size:.06,opacity:.45,mode:'drift',speed:.1},sound:{freq:55,wave:'sawtooth',filter:180,vol:.05,lfo:.3,depth:60}},
-  {key:'reactor',name:'RÉACTEUR',tintMetal:0xffb27a,tintFloor:0xe8a35c,fog:0x120604,crateProb:.5,kenney:2,barrels:13,terminals:3,zoneCols:[0xff6b35,0xf87171,0xf59e0b,0xff8c42,0xef4444,0xfbbf24],life:{color:0xff8c42,size:.09,opacity:.7,mode:'rise',speed:.55},sound:{freq:82.4,wave:'sawtooth',filter:320,vol:.06,lfo:.8,depth:120}},
-  {key:'lab',name:'LABORATOIRE',tintMetal:0xa8e8dc,tintFloor:0x9fd8ce,fog:0x04100e,crateProb:.4,kenney:2,barrels:6,terminals:4,zoneCols:[0x2ee6d6,0x22d98a,0x67e8f9,0x34d399,0x2ee6d6,0x22d98a],life:{color:0x67e8f9,size:.07,opacity:.5,mode:'drift',speed:.12},sound:{freq:220,wave:'sine',filter:900,vol:.025,lfo:.5,depth:200}},
-  {key:'cryo',name:'CRYO',tintMetal:0xbfe3f2,tintFloor:0xd6eef8,fog:0x06141c,crateProb:.35,kenney:2,barrels:4,terminals:3,zoneCols:[0x67e8f9,0xa5f3fc,0x38bdf8,0x7dd3fc,0x67e8f9,0xa5f3fc],life:{color:0xdff4ff,size:.1,opacity:.8,mode:'fall',speed:.35},sound:{freq:880,wave:'sine',filter:2400,vol:.015,lfo:.25,depth:400}},
-  {key:'medical',name:'MÉDECINE',tintMetal:0xd2f2e0,tintFloor:0xe2f7ea,fog:0x07140d,crateProb:.3,kenney:1,barrels:3,terminals:4,zoneCols:[0x6ee7b7,0xa7f3d0,0x34d399,0x86efac,0x6ee7b7,0xa7f3d0],life:{color:0xa7f3d0,size:.12,opacity:.35,mode:'drift',speed:.08},sound:{freq:330,wave:'sine',filter:1200,vol:.03,lfo:.4,depth:250}},
-  {key:'quarantine',name:'QUARANTAINE',tintMetal:0xd8b4fe,tintFloor:0xc9a3e8,fog:0x12061a,crateProb:.45,kenney:2,barrels:9,terminals:2,zoneCols:[0xe879f9,0xc084fc,0xf0abfc,0xd946ef,0xe879f9,0xc084fc],life:{color:0xe879f9,size:.09,opacity:.6,mode:'drift',speed:.15},sound:{freq:110,wave:'triangle',filter:500,vol:.05,lfo:2.2,depth:200}},
-  {key:'bridge',name:'PONT DE COMMANDE',tintMetal:0x9fb4d8,tintFloor:0xb8c6de,fog:0x060a14,crateProb:.25,kenney:2,barrels:5,terminals:5,zoneCols:[0x60a5fa,0x93c5fd,0x3b82f6,0x7dd3fc,0x60a5fa,0x93c5fd],life:{color:0x93c5fd,size:.07,opacity:.55,mode:'drift',speed:.18},sound:{freq:440,wave:'square',filter:1400,vol:.012,lfo:1.4,depth:300}},
-  {key:'atelier',name:'ATELIER',tintMetal:0xd89a6a,tintFloor:0xc98d5e,fog:0x140b06,crateProb:.6,kenney:4,barrels:12,terminals:2,zoneCols:[0xfb923c,0xf59e0b,0xffedd5,0xea580c,0xfb923c,0xf59e0b],life:{color:0xffb020,size:.08,opacity:.7,mode:'rise',speed:.7},sound:{freq:69.3,wave:'sawtooth',filter:260,vol:.055,lfo:1.1,depth:90}},
-  {key:'serre',name:'SERRE',tintMetal:0xa8d8a0,tintFloor:0xbfe8b0,fog:0x08120a,crateProb:.3,kenney:1,barrels:3,terminals:3,zoneCols:[0x4ade80,0xa3e635,0x22c55e,0x84cc16,0x4ade80,0xa3e635],life:{color:0xd9f99d,size:.09,opacity:.6,mode:'drift',speed:.12},sound:{freq:392,wave:'sine',filter:1000,vol:.022,lfo:.35,depth:180}},
-  {key:'stockage',name:'STOCKAGE',tintMetal:0xb89a78,tintFloor:0xa8896a,fog:0x0f0a05,crateProb:.95,kenney:8,barrels:10,terminals:1,zoneCols:[0xd6a45a,0xb07d3a,0xe0b020,0xcd853f,0xd6a45a,0xb07d3a],life:{color:0xd6a45a,size:.07,opacity:.5,mode:'fall',speed:.18},sound:{freq:49,wave:'sine',filter:150,vol:.06,lfo:.2,depth:40}},
-  {key:'observatoire',name:'OBSERVATOIRE',tintMetal:0xa8a4e8,tintFloor:0xbcb8f0,fog:0x08081a,crateProb:.3,kenney:2,barrels:4,terminals:3,zoneCols:[0x818cf8,0xc4b5fd,0x6366f1,0x93c5fd,0x818cf8,0xc4b5fd],life:{color:0xc4b5fd,size:.08,opacity:.6,mode:'drift',speed:.1},sound:{freq:523.25,wave:'sine',filter:1800,vol:.014,lfo:.3,depth:350}},
+  {key:'cargo',name:'CARGO',tintMetal:0xd8c9a8,tintFloor:0xcbbfa5,fog:0x0d0906,crateProb:.85,kenney:6,barrels:8,terminals:2,zoneCols:[0xf59e0b,0xfbbf24,0xfb923c,0xe0b020,0xf59e0b,0xfbbf24],life:{color:0xcbbfa5,size:.06,opacity:.45,mode:'drift',speed:.1},sound:{freq:55,wave:'sawtooth',filter:180,vol:.05,lfo:.3,depth:60},hazard:{key:'rafale',label:'RAFALES DE VENTILATION',interval:5}},
+  {key:'reactor',name:'RÉACTEUR',tintMetal:0xffb27a,tintFloor:0xe8a35c,fog:0x120604,crateProb:.5,kenney:2,barrels:13,terminals:3,zoneCols:[0xff6b35,0xf87171,0xf59e0b,0xff8c42,0xef4444,0xfbbf24],life:{color:0xff8c42,size:.09,opacity:.7,mode:'rise',speed:.55},sound:{freq:82.4,wave:'sawtooth',filter:320,vol:.06,lfo:.8,depth:120},hazard:{key:'rayonnement',label:'RAYONNEMENT',interval:3}},
+  {key:'lab',name:'LABORATOIRE',tintMetal:0xa8e8dc,tintFloor:0x9fd8ce,fog:0x04100e,crateProb:.4,kenney:2,barrels:6,terminals:4,zoneCols:[0x2ee6d6,0x22d98a,0x67e8f9,0x34d399,0x2ee6d6,0x22d98a],life:{color:0x67e8f9,size:.07,opacity:.5,mode:'drift',speed:.12},sound:{freq:220,wave:'sine',filter:900,vol:.025,lfo:.5,depth:200},hazard:{key:'magnetisme',label:'CHAMP MAGNETIQUE',interval:0}},
+  {key:'cryo',name:'CRYO',tintMetal:0xbfe3f2,tintFloor:0xd6eef8,fog:0x06141c,crateProb:.35,kenney:2,barrels:4,terminals:3,zoneCols:[0x67e8f9,0xa5f3fc,0x38bdf8,0x7dd3fc,0x67e8f9,0xa5f3fc],life:{color:0xdff4ff,size:.1,opacity:.8,mode:'fall',speed:.35},sound:{freq:880,wave:'sine',filter:2400,vol:.015,lfo:.25,depth:400},hazard:{key:'givre',label:'GIVRE',interval:4,dur:2.5}},
+  {key:'medical',name:'MÉDECINE',tintMetal:0xd2f2e0,tintFloor:0xe2f7ea,fog:0x07140d,crateProb:.3,kenney:1,barrels:3,terminals:4,zoneCols:[0x6ee7b7,0xa7f3d0,0x34d399,0x86efac,0x6ee7b7,0xa7f3d0],life:{color:0xa7f3d0,size:.12,opacity:.35,mode:'drift',speed:.08},sound:{freq:330,wave:'sine',filter:1200,vol:.03,lfo:.4,depth:250},hazard:{key:'sterilisation',label:'STERILISATION UV',interval:8}},
+  {key:'quarantine',name:'QUARANTAINE',tintMetal:0xd8b4fe,tintFloor:0xc9a3e8,fog:0x12061a,crateProb:.45,kenney:2,barrels:9,terminals:2,zoneCols:[0xe879f9,0xc084fc,0xf0abfc,0xd946ef,0xe879f9,0xc084fc],life:{color:0xe879f9,size:.09,opacity:.6,mode:'drift',speed:.15},sound:{freq:110,wave:'triangle',filter:500,vol:.05,lfo:2.2,depth:200},hazard:{key:'acide',label:'ACIDE AU SOL',interval:0}},
+  {key:'bridge',name:'PONT DE COMMANDE',tintMetal:0x9fb4d8,tintFloor:0xb8c6de,fog:0x060a14,crateProb:.25,kenney:2,barrels:5,terminals:5,zoneCols:[0x60a5fa,0x93c5fd,0x3b82f6,0x7dd3fc,0x60a5fa,0x93c5fd],life:{color:0x93c5fd,size:.07,opacity:.55,mode:'drift',speed:.18},sound:{freq:440,wave:'square',filter:1400,vol:.012,lfo:1.4,depth:300},hazard:{key:'interferences',label:'INTERFERENCES',interval:8,dur:3}},
+  {key:'atelier',name:'ATELIER',tintMetal:0xd89a6a,tintFloor:0xc98d5e,fog:0x140b06,crateProb:.6,kenney:4,barrels:12,terminals:2,zoneCols:[0xfb923c,0xf59e0b,0xffedd5,0xea580c,0xfb923c,0xf59e0b],life:{color:0xffb020,size:.08,opacity:.7,mode:'rise',speed:.7},sound:{freq:69.3,wave:'sawtooth',filter:260,vol:.055,lfo:1.1,depth:90},hazard:{key:'etincelles',label:'ETINCELLES',interval:4}},
+  {key:'serre',name:'SERRE',tintMetal:0xa8d8a0,tintFloor:0xbfe8b0,fog:0x08120a,crateProb:.3,kenney:1,barrels:3,terminals:3,zoneCols:[0x4ade80,0xa3e635,0x22c55e,0x84cc16,0x4ade80,0xa3e635],life:{color:0xd9f99d,size:.09,opacity:.6,mode:'drift',speed:.12},sound:{freq:392,wave:'sine',filter:1000,vol:.022,lfo:.35,depth:180},hazard:{key:'pollen',label:'POLLEN',interval:5,dur:3}},
+  {key:'stockage',name:'STOCKAGE',tintMetal:0xb89a78,tintFloor:0xa8896a,fog:0x0f0a05,crateProb:.95,kenney:8,barrels:10,terminals:1,zoneCols:[0xd6a45a,0xb07d3a,0xe0b020,0xcd853f,0xd6a45a,0xb07d3a],life:{color:0xd6a45a,size:.07,opacity:.5,mode:'fall',speed:.18},sound:{freq:49,wave:'sine',filter:150,vol:.06,lfo:.2,depth:40},hazard:{key:'poussiere',label:'POUSSIERE',interval:7,dur:4}},
+  {key:'observatoire',name:'OBSERVATOIRE',tintMetal:0xa8a4e8,tintFloor:0xbcb8f0,fog:0x08081a,crateProb:.3,kenney:2,barrels:4,terminals:3,zoneCols:[0x818cf8,0xc4b5fd,0x6366f1,0x93c5fd,0x818cf8,0xc4b5fd],life:{color:0xc4b5fd,size:.08,opacity:.6,mode:'drift',speed:.1},sound:{freq:523.25,wave:'sine',filter:1800,vol:.014,lfo:.3,depth:350},hazard:{key:'cosmique',label:'RAYONNEMENT COSMIQUE',interval:6,dur:4}},
 ];
 let MAP=null;
 let SPAWN_POINTS=[];
 const barrels=[];
 function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+function spawnAcidPools(){ if(!MAP||!worldRoot) return;
+  for(let t=0;t<3;t++){ const c=MAP.cells[randi(0,MAP.cells.length-1)];
+    const m=new THREE.Mesh(new THREE.CircleGeometry(1.3,20),new THREE.MeshBasicMaterial({color:0x7CFC00,transparent:true,opacity:.5,depthWrite:false}));
+    m.rotation.x=-Math.PI/2; m.position.set(c.x,0.05,c.z); worldRoot.add(m); G.acidPools.push({mesh:m,x:c.x,z:c.z,life:14}); }
+}
 function applyBiome(biome,record){
   MAT.metal.color.set(biome.tintMetal); MAT.metal2.color.set(biome.tintMetal); MAT.floor.color.set(biome.tintFloor);
   scene.fog.color.set(biome.fog); if(scene.background) scene.background.set(biome.fog);
   zoneLights.forEach((z,k)=>{ if(biome.zoneCols[k]) z.light.color.set(biome.zoneCols[k]); });
   zonePanels.forEach((m,k)=>{ const c=biome.zoneCols[Math.floor(k/2)]; if(c) m.color.set(c); });
   if(biome.life){ Object.assign(ambient,biome.life); G.ambient=ambient; G.dustMat=dust.material; const dm=dust.material; dm.color.set(biome.life.color); dm.size=biome.life.size; dm.opacity=biome.life.opacity; }
+  if(biome.hazard){ G.hazard={...biome.hazard,cd:rand(1.5,3)}; G.hazardDur=0; G.hazardSlow=1; G.hazardNoSprint=false; G.hazardMinimap=false;
+    scene.fog.near=6; scene.fog.far=26;
+    if(G.acidPools) for(const p of G.acidPools) if(p.mesh.parent) p.mesh.parent.remove(p.mesh);
+    G.acidPools=[];
+    if(biome.hazard.key==='acide') spawnAcidPools();
+  }
   setBiomeSound(biome);
   holograms.forEach(h=>h.mesh.material.color.set(biome.zoneCols[0]));
   if(record&&MAP){ MAP.biome=biome.key; if(G.map) G.map.biome=biome.key; }
@@ -381,6 +392,7 @@ function buildWorld(){
     holograms.push({mesh:h,phase:rand(0,6.28)});
   }
   MAP={seed,biome:biome.key,grid:GRID,half:MAP_HALF,cells,doors,spawn:spawnCell,terminalSpots,kenneyCrates};
+  if(G.hazard&&G.hazard.key==='acide') spawnAcidPools();
   G.map={seed,biome:biome.key,grid:GRID,half:MAP_HALF,doorCount:doors.length,cellCount:cells.length,spawn:{x:spawnCell.x,z:spawnCell.z}};
   G.doors=doors;
   SPAWN_POINTS=cells.filter(c=>c!==spawnCell).map(c=>[c.x,c.z]);
@@ -891,6 +903,37 @@ function enemyProjectile(from,dir,speed,dmg){
 }
 function alertEnemies(radius){
   for(const e of G.enemies) if(e.alive&&e.pos.distanceTo(player.pos)<radius){ e.alertT=3; e.alertPos=player.pos.clone(); }
+}
+function updateHazard(dt){
+  if(G.state!=='playing'||!G.hazard) return;
+  const hz=G.hazard;
+  G.hazardDur=Math.max(0,(G.hazardDur||0)-dt);
+  const active=G.hazardDur>0;
+  G.hazardSlow=(active&&hz.key==='givre')?.75:1;
+  G.hazardNoSprint=active&&hz.key==='pollen';
+  G.hazardMinimap=active&&hz.key==='interferences';
+  scene.fog.near=(active&&hz.key==='cosmique')?4:6;
+  scene.fog.far=(active&&hz.key==='poussiere')?18:26;
+  const el=document.getElementById('hazardLabel');
+  const txt='⚠ '+hz.label+(active?' ('+G.hazardDur.toFixed(1)+' s)':'');
+  if(el&&el.textContent!==txt) el.textContent=txt;
+  if(hz.interval>0){ hz.cd=(hz.cd===undefined?rand(1.5,3):hz.cd)-dt;
+    if(hz.cd<=0){ hz.cd=hz.interval;
+      if(hz.dur) G.hazardDur=hz.dur;
+      if(hz.key==='rayonnement') damagePlayer(2,player.pos);
+      if(hz.key==='sterilisation') player.hp=Math.min(player.maxHp,player.hp+2);
+      if(hz.key==='etincelles'&&Math.random()<.2) damagePlayer(3,player.pos);
+      if(hz.key==='rafale'){ const a=Math.random()*Math.PI*2; player.pos.x+=Math.cos(a)*.5; player.pos.z+=Math.sin(a)*.5; }
+    }
+  }
+  if(hz.key==='acide'){ // flaques d'acide persistantes
+    G.acidTick=(G.acidTick||0)-dt;
+    for(let i=(G.acidPools||[]).length-1;i>=0;i--){ const p=G.acidPools[i]; p.life-=dt;
+      if(p.life<=0){ if(p.mesh.parent) p.mesh.parent.remove(p.mesh); G.acidPools.splice(i,1); continue; }
+      p.mesh.material.opacity=.45+.2*Math.sin(G.time*3+i);
+      if(Math.hypot(player.pos.x-p.x,player.pos.z-p.z)<1.3&&G.acidTick<=0){ damagePlayer(2,player.pos); G.acidTick=.25; }
+    }
+  }
 }
 function updateEnemies(dt){
   for(const e of [...G.enemies]){
@@ -1649,6 +1692,7 @@ function updateHUD(){
 const mmCtx=document.getElementById('minimap').getContext('2d');
 function drawMinimap(){
   const c=mmCtx; c.fillStyle='#04120b'; c.fillRect(0,0,148,106);
+  if(G.hazardMinimap) return; // interferences du pont : minimap coupée
   const X=v=>(v+MAP_HALF)/(MAP_HALF*2)*148, Z=v=>(v+MAP_HALF)/(MAP_HALF*2)*106;
   c.fillStyle='#2c4a3a'; for(const col of colliders) c.fillRect(X(col.minX),Z(col.minZ),X(col.maxX)-X(col.minX),Z(col.maxZ)-Z(col.minZ));
   c.fillStyle='#fbbf24'; for(const p of G.pickups) c.fillRect(X(p.group.position.x)-2,Z(p.group.position.z)-2,4,4);
@@ -1700,8 +1744,8 @@ function loop(){
   } else if(G.state==='playing'){
     // --- Mouvement ---
     const mv=getMoveVector();
-    const sprint=keys['ShiftLeft']||keys['ShiftRight'];
-    const speed=(player.aiming?3.4:sprint?7.5:5.2)*(player.dashTime>0?1:1)*(player.mods?player.mods.speedMul:1)*(G.mission&&G.mission.carrying?.85:1);
+    const sprint=(keys['ShiftLeft']||keys['ShiftRight'])&&!G.hazardNoSprint;
+    const speed=(player.aiming?3.4:sprint?7.5:5.2)*(player.dashTime>0?1:1)*(player.mods?player.mods.speedMul:1)*(G.mission&&G.mission.carrying?.85:1)*(G.hazardSlow||1);
     if(player.dashTime>0){
       player.dashTime-=dt; player.vel.x=player.dashDir.x*15; player.vel.z=player.dashDir.z*15;
     } else {
@@ -1770,10 +1814,12 @@ function loop(){
     gunGroup.rotation.x=(player.recoil||0)*.16+reloadRot+Math.sin(G.time*1.6+.4)*.008*idle;
     gunGroup.rotation.z=Math.sin(G.time*1.1)*.012*idle;
     updateEnemies(dt);
+    updateHazard(dt);
     updateWaves(dt);
     // Projectiles ennemis
     for(let i=G.projectiles.length-1;i>=0;i--){
       const p=G.projectiles[i]; p.life-=dt;
+      if(G.hazard&&G.hazard.key==='magnetisme'&&!p.magBoosted){ p.vel.multiplyScalar(1.25); p.magBoosted=true; }
       p.mesh.position.add(p.vel.clone().multiplyScalar(dt));
       const d3=p.mesh.position.distanceTo(player.pos.clone().add(new THREE.Vector3(0,1.3,0)));
       if(d3<.8){ damagePlayer(p.dmg,p.mesh.position); scene.remove(p.mesh); G.projectiles.splice(i,1); continue; }
