@@ -1021,10 +1021,14 @@ function burst(pos,color,n,speed){
     G.particles.push({mesh:m,vel:new THREE.Vector3(rand(-1,1),rand(-.2,1.2),rand(-1,1)).normalize().multiplyScalar(speed*rand(.5,1.3)),life:rand(.35,.7),grav:6});
   }
 }
+const tracerGeo=new THREE.CylinderGeometry(1,1,1,6);
 function tracer(from,to,color){
-  const geo=new THREE.BufferGeometry().setFromPoints([from,to]);
-  const line=new THREE.Line(geo,new THREE.LineBasicMaterial({color,transparent:true,opacity:.95}));
-  scene.add(line); G.tracers.push({line,life:.06});
+  const dir=new THREE.Vector3().subVectors(to,from); const len=dir.length(); if(len<.01) return;
+  const mesh=new THREE.Mesh(tracerGeo,new THREE.MeshBasicMaterial({color,transparent:true,opacity:.95,blending:THREE.AdditiveBlending,depthWrite:false}));
+  mesh.scale.set(.025,len,.025);
+  mesh.position.copy(from).addScaledVector(dir,.5);
+  mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir.normalize());
+  scene.add(mesh); G.tracers.push({line:mesh,life:.06});
 }
 const dmgNumPool=[];
 function initDmgNums(){
